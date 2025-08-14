@@ -571,7 +571,7 @@ export default function App() {
     const checkUrl = `${INITIAL_URL}${URL_IDENTIFAIRE}`;
     //console.log('checkUrl==========+>', checkUrl);
 
-    const targetData = new Date('2025-08-10T08:08:00'); //дата з якої поч працювати webView
+    const targetData = new Date('2025-08-20T08:08:00'); //дата з якої поч працювати webView
     const currentData = new Date(); //текущая дата
 
     if (!route) {
@@ -701,25 +701,43 @@ export default function App() {
         );
     };
 
-    ///////// Louder
+    ///////// Loader
     const [loader, setLoader] = useState(false);
-    
-    const sizeAnim = useRef(new Animated.Value(150)).current; // стартовий розмір
 
-  useEffect(() => {
-    Animated.timing(sizeAnim, {
-      toValue: 350,       // фінальний розмір
-      duration: 5000,     // 5 секунд
+const scaleAnim = useRef(new Animated.Value(50 / 300)).current; // старт ~0.17
+const rotateAnim = useRef(new Animated.Value(0)).current;
+
+useEffect(() => {
+  // Запускаємо обидві анімації паралельно
+  Animated.parallel([
+    Animated.timing(scaleAnim, {
+      toValue: 1,
+      duration: 5000, // 5 сек
+      easing: Easing.out(Easing.exp),
+      useNativeDriver: true,
+    }),
+    Animated.timing(rotateAnim, {
+      toValue: 5, // від 0deg до 360deg
+      duration: 5000, // рівно 5 сек
       easing: Easing.linear,
-      useNativeDriver: false, // бо анімуємо width/height
-    }).start();
-  }, []);
+      useNativeDriver: true,
+    }),
+  ]).start();
 
-  useEffect(() => {
-    setTimeout(() => {
-      setLoader(true);
-    }, 8000);
-  }, []);
+  const t = setTimeout(() => setLoader(true), 8000);
+  return () => clearTimeout(t);
+}, []);
+
+const spin = rotateAnim.interpolate({
+  inputRange: [0, 1],
+  outputRange: ['0deg', '360deg'],
+});
+
+useEffect(() => {
+  setTimeout(() => {
+    setLoader(true);
+  }, 8000);
+}, []);
 
     return (
         <Provider store={store}>
@@ -727,20 +745,25 @@ export default function App() {
                 <NavigationContainer>
                     {!loader ? (
                         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-                            <ImageBackground style={{ flex: 1, width: '100%', height: '100%' }} source={require('./src/assets/img/LOADER.png')}>
+                            <ImageBackground
+                                style={{ flex: 1, width: '100%', height: '100%' }}
+                                source={require('./src/assets/img/LOADER.png')}
+                            >
                                 <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
                                     <Animated.Image
+                                        source={require('./src/assets/img/baad3f788e1f99716372b3e96905c1a7233f50ca.png')}
                                         style={{
-                                            width: sizeAnim,
-                                            height: sizeAnim,
-                                        }} source={require('./src/assets/img/baad3f788e1f99716372b3e96905c1a7233f50ca.png')} />
+                                            width: 300,
+                                            height: 300,
+                                            transform: [{ scale: scaleAnim }, { rotate: spin }],
+                                        }}
+                                    />
                                 </View>
                             </ImageBackground>
                         </View>
                     ) : (
                         <Route isFatch={route} />
                     )}
-                    
                 </NavigationContainer>
             </PersistGate>
         </Provider>
